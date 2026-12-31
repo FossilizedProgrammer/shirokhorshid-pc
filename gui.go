@@ -58,7 +58,7 @@ var (
 	colMuted   = colText2
 	colDanger  = color.NRGBA{R: 0xe6, G: 0xc0, B: 0x7b, A: 0xff} // home_warn
 	colCard    = colS1
-	appVersion = "v29"
+	appVersion = "v30"
 )
 
 //go:embed assets/fonts/NotoSansArabic-Regular.ttf
@@ -116,19 +116,20 @@ func makeTheme() *material.Theme {
 
 // ---- Android vector icons (pathData verbatim, 24dp viewport) ----
 var iconPaths = map[string]string{
-	"home_filled": "M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z",
-	"home":        "M12 5.69l5 4.5V18h-2v-6H9v6H7v-7.81l5-4.5M12 3L2 12h3v8h6v-6h2v6h6v-8h3L12 3z",
-	"stats":       "M5 9.2h3V19H5V9.2zM10.6 5h2.8v14h-2.8V5zm5.6 8H19v6h-2.8v-6z",
-	"options":     "M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z",
-	"logs":        "M19.5 3.5L18 2l-1.5 1.5L15 2l-1.5 1.5L12 2l-1.5 1.5L9 2 7.5 3.5 6 2v14H3v3c0 1.66 1.34 3 3 3h12c1.66 0 3-1.34 3-3V2l-1.5 1.5zM15 20H6c-0.55 0-1-0.45-1-1v-1h10v2zm4-1c0 0.55-0.45 1-1 1s-1-0.45-1-1v-3H8V5h11v14zM9 7h6v2H9zM16 7h2v2h-2zM9 10h6v2H9zM16 10h2v2h-2z",
-	"lock":        "M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 0.9-2 2v10c0 1.1 0.9 2 2 2h12c1.1 0 2-0.9 2-2V10c0-1.1-0.9-2-2-2zM12 17c-1.1 0-2-0.9-2-2s0.9-2 2-2 2 0.9 2 2-0.9 2-2 2zM15.1 8H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z",
-	"unlock":      "M12 17c1.1 0 2-0.9 2-2s-0.9-2-2-2-2 0.9-2 2 0.9 2 2 2zM18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6h1.9c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2H6c-1.1 0-2 0.9-2 2v10c0 1.1 0.9 2 2 2h12c1.1 0 2-0.9 2-2V10c0-1.1-0.9-2-2-2zM18 20H6V10h12v10z",
-	"bolt":        "M11 21h-1l1-7H7.5c-0.58 0-0.57-0.32-0.38-0.66 0.19-0.34 0.05-0.08 0.07-0.12C8.48 10.94 10.42 7.54 13 3h1l-1 7h3.5c0.49 0 0.56 0.33 0.47 0.51l-0.07 0.15C12.96 17.55 11 21 11 21z",
-	"chevron":     "M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z",
-	"up":          "M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z",
-	"down":        "M20 12l-1.41-1.41L13 16.17V4h-2v12.17l-5.58-5.59L4 12l8 8 8-8z",
-	"pin":         "M14 4v5c0 1.12.37 2.16 1 3H9c.65-.86 1-1.9 1-3V4h4m3-2H7c-.55 0-1 .45-1 1s.45 1 1 1h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3V4h1c.55 0 1-.45 1-1s-.45-1-1-1z",
-	"avoid":       "M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L9.83 23l6.59-6.59c.36-.36.58-.86.58-1.41V5c0-1.1-.9-2-2-2zm0 12-4.34 4.34L12 14H3v-2l3-7h9v10zm4-12h4v12h-4z",
+	"home_filled":  "M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z",
+	"home":         "M12 5.69l5 4.5V18h-2v-6H9v6H7v-7.81l5-4.5M12 3L2 12h3v8h6v-6h2v6h6v-8h3L12 3z",
+	"stats":        "M5 9.2h3V19H5V9.2zM10.6 5h2.8v14h-2.8V5zm5.6 8H19v6h-2.8v-6z",
+	"options":      "M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z",
+	"logs":         "M19.5 3.5L18 2l-1.5 1.5L15 2l-1.5 1.5L12 2l-1.5 1.5L9 2 7.5 3.5 6 2v14H3v3c0 1.66 1.34 3 3 3h12c1.66 0 3-1.34 3-3V2l-1.5 1.5zM15 20H6c-0.55 0-1-0.45-1-1v-1h10v2zm4-1c0 0.55-0.45 1-1 1s-1-0.45-1-1v-3H8V5h11v14zM9 7h6v2H9zM16 7h2v2h-2zM9 10h6v2H9zM16 10h2v2h-2z",
+	"lock":         "M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 0.9-2 2v10c0 1.1 0.9 2 2 2h12c1.1 0 2-0.9 2-2V10c0-1.1-0.9-2-2-2zM12 17c-1.1 0-2-0.9-2-2s0.9-2 2-2 2 0.9 2 2-0.9 2-2 2zM15.1 8H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z",
+	"unlock":       "M12 17c1.1 0 2-0.9 2-2s-0.9-2-2-2-2 0.9-2 2 0.9 2 2 2zM18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6h1.9c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2H6c-1.1 0-2 0.9-2 2v10c0 1.1 0.9 2 2 2h12c1.1 0 2-0.9 2-2V10c0-1.1-0.9-2-2-2zM18 20H6V10h12v10z",
+	"bolt":         "M11 21h-1l1-7H7.5c-0.58 0-0.57-0.32-0.38-0.66 0.19-0.34 0.05-0.08 0.07-0.12C8.48 10.94 10.42 7.54 13 3h1l-1 7h3.5c0.49 0 0.56 0.33 0.47 0.51l-0.07 0.15C12.96 17.55 11 21 11 21z",
+	"chevron":      "M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z",
+	"chevron_left": "M14 6l1.41 1.41L10.83 12l4.58 4.59L14 18l-6-6z",
+	"up":           "M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z",
+	"down":         "M20 12l-1.41-1.41L13 16.17V4h-2v12.17l-5.58-5.59L4 12l8 8 8-8z",
+	"pin":          "M14 4v5c0 1.12.37 2.16 1 3H9c.65-.86 1-1.9 1-3V4h4m3-2H7c-.55 0-1 .45-1 1s.45 1 1 1h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3V4h1c.55 0 1-.45 1-1s-.45-1-1-1z",
+	"avoid":        "M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L9.83 23l6.59-6.59c.36-.36.58-.86.58-1.41V5c0-1.1-.9-2-2-2zm0 12-4.34 4.34L12 14H3v-2l3-7h9v10zm4-12h4v12h-4z",
 }
 
 // drawIcon renders an Android vector path scaled to size px, tinted.
@@ -238,6 +239,28 @@ func drawIcon(gtx layout.Context, name string, size int, tint color.NRGBA) layou
 	}
 	paint.FillShape(gtx.Ops, tint, clip.Outline{Path: p.End()}.Op())
 	return layout.Dimensions{Size: image.Pt(size, size)}
+}
+
+// Directional chevrons mirror with layout direction (v30/v9, John):
+// forward (into a subpage) points right in LTR languages and left in
+// Persian RTL; back points the opposite way.
+func forwardChevronName(lang string) string {
+	if lang == "fa" {
+		return "chevron_left"
+	}
+	return "chevron"
+}
+func backChevronName(lang string) string {
+	if lang == "fa" {
+		return "chevron"
+	}
+	return "chevron_left"
+}
+func (u *UI) drawForwardChevron(gtx layout.Context, size int, tint color.NRGBA) layout.Dimensions {
+	return drawIcon(gtx, forwardChevronName(u.lang), size, tint)
+}
+func (u *UI) drawBackChevron(gtx layout.Context, size int, tint color.NRGBA) layout.Dimensions {
+	return drawIcon(gtx, backChevronName(u.lang), size, tint)
 }
 
 func rrect(gtx layout.Context, size image.Point, radius int, c color.NRGBA) {
@@ -1172,7 +1195,7 @@ func (u *UI) layoutHome(gtx layout.Context) layout.Dimensions {
 																return u.label(gtx, 14, colGold, L("all_servers"))
 															}),
 															layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-																return drawIcon(gtx, "chevron", gtx.Dp(18), colGold)
+																return u.drawForwardChevron(gtx, gtx.Dp(18), colGold)
 															}),
 														)
 													})
@@ -1225,7 +1248,7 @@ func (u *UI) layoutHome(gtx layout.Context) layout.Dimensions {
 																return u.label(gtx, 14, colText2, L("change"))
 															}),
 															layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-																return drawIcon(gtx, "chevron", gtx.Dp(18), colText2)
+																return u.drawForwardChevron(gtx, gtx.Dp(18), colText2)
 															}),
 														)
 													})
@@ -1592,8 +1615,8 @@ func (u *UI) layoutOptions(gtx layout.Context) layout.Dimensions {
 					return u.backBtn.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 						return layout.Inset{Left: unit.Dp(16), Right: unit.Dp(8)}.Layout(gtx,
 							func(gtx layout.Context) layout.Dimensions {
-								// chevron flipped by RTL locale = back arrow
-								return drawIcon(gtx, "chevron", gtx.Dp(24), colFG)
+								// back arrow mirrors with layout direction
+								return u.drawBackChevron(gtx, gtx.Dp(24), colFG)
 							})
 					})
 				}),

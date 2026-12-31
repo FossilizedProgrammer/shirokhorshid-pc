@@ -1,4 +1,4 @@
-# Shir o Khorshid — 桌面版 (Linux + Windows) — v29
+# Shir o Khorshid — 桌面版 (Linux + Windows) — v30
 
 [English](README.md) · [فارسی](README.fa.md) · [Русский](README.ru.md) · [Español](README.es.md)
 
@@ -19,7 +19,7 @@ Android 应用（非官方 Psiphon 客户端，GPL-3.0）的 Go + Gio 桌面版�
 界面语言默认为英语；波斯语、俄语、中文和西班牙语可在
 选项 → 更多选项 → 语言 中选择。
 
-## v29 新内容
+## v30 新内容
 
 - 软件包仅包含当前版本的文件。
 - 主 README 为英文，另有波斯语、俄语、中文和西班牙语版本。
