@@ -58,7 +58,7 @@ var (
 	colMuted   = colText2
 	colDanger  = color.NRGBA{R: 0xe6, G: 0xc0, B: 0x7b, A: 0xff} // home_warn
 	colCard    = colS1
-	appVersion = "v28"
+	appVersion = "v29"
 )
 
 //go:embed assets/fonts/NotoSansArabic-Regular.ttf

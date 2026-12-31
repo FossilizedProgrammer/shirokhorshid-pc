@@ -15,12 +15,21 @@ import (
 // chimeWAV renders a two-note chime (rising = connected, falling =
 // disconnected) as 16-bit mono WAV at 22050 Hz.
 func chimeWAV(connected bool) []byte {
+	return chimeWAVKind(map[bool]string{true: "connected", false: "disconnected"}[connected])
+}
+func chimeWAVKind(kind string) []byte {
 	const rate = 22050
-	notes := []float64{880, 1318.5} // A5 -> E6
-	if !connected {
-		notes = []float64{880, 587.3} // A5 -> D5
-	}
+	notes := []float64{880, 1318.5} // A5 -> E6 rising = connected
 	noteDur := 0.16
+	switch kind {
+	case "disconnected":
+		notes = []float64{880, 587.3} // A5 -> D5 falling = user disconnect
+	case "lost":
+		// Unexpected loss: three low descending notes, longer,
+		// unmistakably different from connect/user-disconnect.
+		notes = []float64{587.3, 440, 293.7}
+		noteDur = 0.22
+	}
 	total := int(rate * noteDur * float64(len(notes)))
 	data := make([]byte, 0, 44+total*2)
 	put := func(v any) {
@@ -63,16 +72,16 @@ func chimeWAV(connected bool) []byte {
 }
 
 func chimePath(connected bool) (string, error) {
-	name := "chime-connected.wav"
-	if !connected {
-		name = "chime-disconnected.wav"
-	}
+	return chimePathKind(map[bool]string{true: "connected", false: "disconnected"}[connected])
+}
+func chimePathKind(kind string) (string, error) {
+	name := "chime-" + kind + ".wav"
 	dir := configDir()
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", err
 	}
 	path := filepath.Join(dir, name)
-	wav := chimeWAV(connected)
+	wav := chimeWAVKind(kind)
 	if st, err := os.Stat(path); err != nil || st.Size() != int64(len(wav)) {
 		if err := os.WriteFile(path, wav, 0o600); err != nil {
 			return "", err
@@ -84,7 +93,13 @@ func chimePath(connected bool) (string, error) {
 // playChime plays the connect/disconnect chime; failures are logged,
 // never fatal.
 func playChime(connected bool, logf func(string, ...any)) {
-	path, err := chimePath(connected)
+	playChimeKind(map[bool]string{true: "connected", false: "disconnected"}[connected], logf)
+}
+
+// playLostChime: distinct sound for unexpected connection loss.
+func playLostChime(logf func(string, ...any)) { playChimeKind("lost", logf) }
+func playChimeKind(kind string, logf func(string, ...any)) {
+	path, err := chimePathKind(kind)
 	if err != nil {
 		logf("sound: %v", err)
 		return
@@ -92,10 +107,6 @@ func playChime(connected bool, logf func(string, ...any)) {
 	if err := platformPlaySound(path); err != nil {
 		logf("sound: %v", err)
 		return
-	}
-	kind := "connected"
-	if !connected {
-		kind = "disconnected"
 	}
 	logf("sound: %s chime played", kind)
 }

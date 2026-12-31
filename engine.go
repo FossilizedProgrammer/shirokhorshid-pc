@@ -74,7 +74,9 @@ type Engine struct {
 	deadFails int
 	// restartReq asks verifyAndServe to return so the supervisor
 	// restarts the core (user pressed "Try other servers").
-	restartReq chan struct{}
+	restartReq    chan struct{}
+	userStop      bool
+	lostSndPlayed bool
 }
 
 // ConnectedServerInfo is what the core reports about the active
@@ -110,6 +112,15 @@ func (e *Engine) setTunnelCount(n int) {
 		e.logf("core: tunnel lost; core is reconnecting")
 		if verified {
 			e.setState(StateStarting)
+			e.mu.Lock()
+			play := e.notifySnd && !e.userStop && !e.lostSndPlayed
+			if play {
+				e.lostSndPlayed = true
+			}
+			e.mu.Unlock()
+			if play {
+				go playLostChime(e.logf)
+			}
 		}
 	}
 	select {
@@ -347,6 +358,8 @@ func (e *Engine) Start(s Settings) error {
 	e.tunnelCount = 0
 	e.connected = ConnectedServerInfo{}
 	e.sessionExclude = nil
+	e.userStop, e.lostSndPlayed = false, false
+	e.notifySnd = s.NotifySound
 	e.deadCode, e.deadFails = "", 0
 	e.mu.Unlock()
 	select {
@@ -370,7 +383,16 @@ func (e *Engine) run(ctx context.Context, s Settings) {
 		e.stopProcs()
 		e.setState(StateOff)
 		if wasVerified && notify {
-			go playChime(false, e.logf)
+			if ctx.Err() != nil {
+				go playChime(false, e.logf) // user disconnect/cancel
+			} else {
+				e.mu.Lock()
+				played := e.lostSndPlayed
+				e.mu.Unlock()
+				if !played {
+					go playLostChime(e.logf)
+				} // unexpected loss
+			}
 		}
 	}()
 	// VPN mode: ask for the admin password now (only zeptun is elevated;
@@ -637,6 +659,7 @@ func (e *Engine) markConnected(s Settings) {
 	e.setPhase("")
 	e.mu.Lock()
 	e.verified = true
+	e.lostSndPlayed = false
 	e.mu.Unlock()
 	e.setState(StateOn)
 	if s.NotifySound {
@@ -995,6 +1018,9 @@ func (e *Engine) startZeptun(ctx context.Context, s Settings, host string, port 
 }
 
 func (e *Engine) Stop() {
+	e.mu.Lock()
+	e.userStop = true
+	e.mu.Unlock()
 	e.notice("") // cancel clears any banner immediately
 	e.mu.Lock()
 	cancel := e.cancel
