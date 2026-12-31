@@ -1,0 +1,13 @@
+DB-IP Country Lite database (dbip-country-lite.mmdb.gz, December 2026)
+Source: https://download.db-ip.com/free/dbip-country-lite-2026-12.mmdb.gz
+Provider: DB-IP (https://db-ip.com)
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+Bundled so InproxyRejectProxyCountryCodes (rejecting conduit proxies in
+censored countries) works out of the box, like Android's bundled
+GeoLite2-Country.mmdb. The Android build's MaxMind database is injected
+at build time with a private MAXMIND_LICENSE_KEY and is not in the public
+repo, so this compatible public country database (same MaxMind DB format,
+country.iso_code records) is used instead. A custom GeoIP path in
+Settings overrides it.

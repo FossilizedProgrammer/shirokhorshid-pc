@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Shir o Khorshid
+Name[fa]=شیر و خورشید
+Comment=Shir o Khorshid desktop client
+Exec=shir-o-khorshid-linux-amd64
+Icon=shir-o-khorshid
+Terminal=false
+Categories=Network;VPN;
+StartupWMClass=shir-o-khorshid
