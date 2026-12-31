@@ -71,6 +71,7 @@ func main() {
 	logFile := initFileLog()
 	ui := newUI()
 	ui.addLog("log file: " + logFile)
+	ui.runUpdateCheck(false) // silent GitHub release check
 	if os.Getenv("SHIR_SIMULATE_CONNECT") == "1" {
 		// Headless test hook: press Connect shortly after startup.
 		go func() {

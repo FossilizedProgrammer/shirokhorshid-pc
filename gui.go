@@ -58,7 +58,7 @@ var (
 	colMuted   = colText2
 	colDanger  = color.NRGBA{R: 0xe6, G: 0xc0, B: 0x7b, A: 0xff} // home_warn
 	colCard    = colS1
-	appVersion = "v24"
+	appVersion = "v26"
 )
 
 //go:embed assets/fonts/NotoSansArabic-Regular.ttf
@@ -66,6 +66,12 @@ var notoArabicRegular []byte
 
 //go:embed assets/fonts/NotoSansArabic-Bold.ttf
 var notoArabicBold []byte
+
+// Noto Sans SC subset (OFL) covering the Chinese UI strings; the Go
+// font already covers Cyrillic and Spanish. See assets/fonts/LICENSE.
+//
+//go:embed assets/fonts/NotoSansSC-Subset.otf
+var notoSCSubset []byte
 
 // Lion-and-sun emblem from the Android repo (GPL-3.0, drawable-xxxhdpi).
 //
@@ -93,6 +99,12 @@ func makeTheme() *material.Theme {
 				Face: face,
 			})
 		}
+	}
+	if face, err := opentype.Parse(notoSCSubset); err == nil {
+		collection = append(collection, font.FontFace{
+			Font: font.Font{Typeface: "Noto Sans SC", Weight: font.Normal},
+			Face: face,
+		})
 	}
 	th.Shaper = text.NewShaper(text.WithCollection(collection))
 	th.Palette.Bg = colBG
@@ -281,6 +293,8 @@ type UI struct {
 	protoExpanded bool
 	protoReturn   string
 	protoToast    string
+	updateMsg     string
+	updateURL     string
 	rangeBtns     [2]widget.Clickable
 	beastSlider   widget.Float
 	beastDragging bool
@@ -305,7 +319,9 @@ func newUI() *UI {
 	s := loadSettings()
 	u := &UI{th: makeTheme(), lang: s.Language, langChosen: s.LanguageChosen, rowBtns: map[string]*widget.Clickable{},
 		list: layout.List{Axis: layout.Vertical}, logList: layout.List{Axis: layout.Vertical}}
-	if u.lang != "fa" && u.lang != "en" {
+	switch u.lang {
+	case "en", "fa", "ru", "zh", "es":
+	default:
 		u.lang = "en"
 	}
 	switch os.Getenv("SOK_SCREEN") {
@@ -900,6 +916,16 @@ var countryNames = map[string][2]string{ // code: {en, fa}
 }
 
 func countryName(lang, code string) string {
+	if n, ok := countryNamesExtra[code]; ok {
+		switch lang {
+		case "ru":
+			return n[0]
+		case "zh":
+			return n[1]
+		case "es":
+			return n[2]
+		}
+	}
 	if n, ok := countryNames[code]; ok {
 		if lang == "fa" {
 			return n[1]
@@ -1658,8 +1684,11 @@ func (u *UI) layoutOptions(gtx layout.Context) layout.Dimensions {
 		rows = append(rows, header(L("more_options")),
 			u.categoryRow(L("language_cat")),
 			u.listRow("more_lang", L("language"), u.lang, []dlgOpt{
-				{"فارسی", func() { u.lang = "fa"; u.langChosen = true; u.persist() }},
 				{"English", func() { u.lang = "en"; u.langChosen = true; u.persist() }},
+				{"فارسی", func() { u.lang = "fa"; u.langChosen = true; u.persist() }},
+				{"Русский", func() { u.lang = "ru"; u.langChosen = true; u.persist() }},
+				{"中文", func() { u.lang = "zh"; u.langChosen = true; u.persist() }},
+				{"Español", func() { u.lang = "es"; u.langChosen = true; u.persist() }},
 			}),
 			u.categoryRow(L("notifications")),
 			u.switchRow(u.check("notify_sound"), L("notify_sound"), L("notify_sound_sum")),
@@ -1721,10 +1750,10 @@ func (u *UI) layoutOptions(gtx layout.Context) layout.Dimensions {
 			u.prefRow("opt_vpn", L("vpn_settings"), "", func() { u.page = "vpn" }),
 			u.prefRow("opt_proxy", L("proxy_settings"), "", func() { u.page = "proxy" }),
 			u.prefRow("opt_more", L("more_options"), "", func() { u.page = "more" }),
-			u.prefRow("opt_update_check", L("update_check"), "", func() {
-				u.addLog(L("update_check") + ": " + appVersion)
+			u.prefRow("opt_update_check", L("update_check"), appVersion, func() { u.runUpdateCheck(true) }),
+			u.prefRow("opt_update_dl", L("update_download"), "", func() {
+				_ = openURL("https://github.com/" + updateRepo + "/releases")
 			}),
-			u.prefRow("opt_update_dl", L("update_download"), "", nil),
 		)
 	}
 	// persist switch changes opportunistically
@@ -1841,6 +1870,13 @@ func (u *UI) handleDialogClicks(gtx layout.Context) {
 		u.dlgKind = ""
 		return
 	}
+	if u.dlgKind == "update" && u.dlgOK.Clicked(gtx) {
+		if u.updateURL != "" {
+			_ = openURL(u.updateURL)
+		}
+		u.dlgKind = ""
+		return
+	}
 	for i := range u.dlgBtns {
 		if i < len(u.dlgOpts) && u.dlgBtns[i].Clicked(gtx) {
 			u.dlgOpts[i].apply()
@@ -1889,6 +1925,10 @@ func (u *UI) layoutDialog(gtx layout.Context) layout.Dimensions {
 										return layout.Inset{Top: unit.Dp(10), Bottom: unit.Dp(10), Left: unit.Dp(12), Right: unit.Dp(12)}.Layout(gtx, ed.Layout)
 									})
 							}))
+						case "update":
+							children = append(children, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+								return u.label(gtx, 14, colText2, u.updateMsg)
+							}))
 						case "about":
 							children = append(children, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 								return u.label(gtx, 14, colText2, L("about_sum")+"\n\nGPL-3.0 · Psiphon · zeptun (MIT)")
@@ -1930,6 +1970,9 @@ func (u *UI) layoutDialog(gtx layout.Context) layout.Dimensions {
 									}),
 									layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 										label := L("ok")
+										if u.dlgKind == "update" && u.updateURL != "" {
+											label = L("update_download")
+										}
 										if u.dlgKind == "list" {
 											label = L("cancel")
 											return u.dlgCancel.Layout(gtx, func(gtx layout.Context) layout.Dimensions {

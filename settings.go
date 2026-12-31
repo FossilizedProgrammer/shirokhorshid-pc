@@ -14,7 +14,7 @@ import (
 // Settings mirrors v1 plus the Shir o Khorshid fork extras that map to
 // psiphon-tunnel-core config fields (see core.go).
 type Settings struct {
-	Language string `json:"language"` // en (default) | fa
+	Language string `json:"language"` // en (default) | fa | ru | zh | es
 	// LanguageChosen marks an explicit user pick in Options > Language.
 	// Settings files from <=v4 defaulted to fa without the user choosing,
 	// so without this marker the language migrates to the en default.
