@@ -28,5 +28,17 @@ if ldd dist/shir-o-khorshid-linux-amd64 | grep -q "not found"; then
   echo "build audit FAILED: unresolved shared library" >&2; exit 1
 fi
 echo "build audit OK: DT_NEEDED complete, all libraries resolve"
+# Core startup smoke gate (v27): the embedded core must actually
+# start, not panic in init (psiphon-tls struct mismatch shipped
+# once). Run it with a minimal config and require a JSON notice.
+smoke_dir="$(mktemp -d)"
+printf '{"ClientVersion":"1"}' > "$smoke_dir/cfg.json"
+mkdir -p "$smoke_dir/data"
+if ! timeout 10 assets/bin/linux/psiphon-tunnel-core -config "$smoke_dir/cfg.json" -dataRootDirectory "$smoke_dir/data" > "$smoke_dir/out.txt" 2>&1; then
+  grep -q 'panic:' "$smoke_dir/out.txt" && { echo "build audit FAILED: core panics at startup" >&2; cat "$smoke_dir/out.txt" >&2; exit 1; }
+fi
+grep -q 'noticeType' "$smoke_dir/out.txt" || { echo "build audit FAILED: core produced no notices" >&2; cat "$smoke_dir/out.txt" >&2; exit 1; }
+rm -rf "$smoke_dir"
+echo "build audit OK: embedded core starts, notices flow"
 ls -lh dist/
 file dist/* || true

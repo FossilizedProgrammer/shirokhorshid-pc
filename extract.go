@@ -11,6 +11,14 @@ import (
 // resolveBinary returns the configured path if set/exists, else extracts the
 // embedded engine to <config>/bin (hash-checked) and returns that path.
 func resolveBinary(configured, name string, embedded []byte) (string, error) {
+	// A saved path pointing at our own extraction dir is a stale
+	// leftover from an older version (v26 bug: an old core binary
+	// built with an incompatible Go kept being used and panicked
+	// at startup). Treat it as "embedded" so the hash-checked
+	// extraction below replaces it with the bundled engine.
+	if configured != "" && filepath.Dir(configured) == filepath.Join(configDir(), "bin") && filepath.Base(configured) == name {
+		configured = ""
+	}
 	if configured != "" {
 		if _, err := os.Stat(configured); err == nil {
 			return configured, nil
