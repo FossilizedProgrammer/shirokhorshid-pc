@@ -1,4 +1,4 @@
-# Shir o Khorshid — Desktop (Linux + Windows) — v27
+# Shir o Khorshid — Desktop (Linux + Windows) — v28
 
 [فارسی](README.fa.md) · [Русский](README.ru.md) · [中文](README.zh.md) · [Español](README.es.md)
 
@@ -22,7 +22,7 @@ censored countries. The interface language is English by default; Persian,
 Russian, Chinese and Spanish can be selected in
 Options → More Options → Language.
 
-## What's new in v27
+## What's new in v28
 
 - The package contains only the current version's files.
 - This README is in English, with separate Persian, Russian, Chinese and

@@ -65,6 +65,13 @@ type Engine struct {
 	// this connection session (v24); reset on each fresh Start so a
 	// normal reconnect returns to Android pinned priority.
 	sessionExclude []string
+	// deadCode/deadFails: v28 dead-server loop guard. Core affinity
+	// reconnects the same server after every tunnel loss; if that
+	// server repeatedly fails verification (John's log: XH6P6W SSH,
+	// tunnel lost ~every 90s, same server again), session-exclude it
+	// and restart establishment instead of looping forever.
+	deadCode  string
+	deadFails int
 	// restartReq asks verifyAndServe to return so the supervisor
 	// restarts the core (user pressed "Try other servers").
 	restartReq chan struct{}
@@ -157,7 +164,7 @@ func (e *Engine) ConnectedServer() ConnectedServerInfo {
 func (e *Engine) TryOtherServers() bool {
 	e.mu.Lock()
 	code := e.connected.Code
-	if e.state != StateOn || code == "" {
+	if e.state == StateOff || code == "" {
 		e.mu.Unlock()
 		return false
 	}
@@ -186,6 +193,37 @@ func (e *Engine) sessionExcluded() []string {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	return append([]string{}, e.sessionExclude...)
+}
+
+// noteVerifyOutcome tracks consecutive failed verification rounds on
+// the same server. Returns the code to rotate away from once it has
+// failed 3 rounds in a row without a full verification success.
+func (e *Engine) noteVerifyOutcome(code string, ok bool) string {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if ok || code == "" {
+		e.deadCode, e.deadFails = "", 0
+		return ""
+	}
+	if e.deadCode == code {
+		e.deadFails++
+	} else {
+		e.deadCode, e.deadFails = code, 1
+	}
+	if e.deadFails >= 3 {
+		e.deadCode, e.deadFails = "", 0
+		found := false
+		for _, c := range e.sessionExclude {
+			if c == code {
+				found = true
+			}
+		}
+		if !found {
+			e.sessionExclude = append(e.sessionExclude, code)
+		}
+		return code
+	}
+	return ""
 }
 
 func (e *Engine) setConnectedServer(info ConnectedServerInfo) {
@@ -309,6 +347,7 @@ func (e *Engine) Start(s Settings) error {
 	e.tunnelCount = 0
 	e.connected = ConnectedServerInfo{}
 	e.sessionExclude = nil
+	e.deadCode, e.deadFails = "", 0
 	e.mu.Unlock()
 	select {
 	case <-e.restartReq:
@@ -420,8 +459,9 @@ func (e *Engine) run(ctx context.Context, s Settings) {
 		// Core died or tunnel is dead: clean restart, new server round
 		// with full protocol diversity (Auto/tactics, conduit fallback
 		// re-evaluated in startCore, server list refresh by the core).
-		if strings.HasPrefix(reason, "user:") {
-			// User asked for other servers: restart promptly, no
+		if strings.HasPrefix(reason, "user:") || strings.HasPrefix(reason, "rotate:") {
+			// User asked for other servers / dead-server rotation:
+			// restart promptly, no
 			// failure backoff growth.
 			e.logf("core: %s; restarting core now", reason)
 			e.mu.Lock()
@@ -562,6 +602,10 @@ func (e *Engine) verifyAndServe(ctx context.Context, s Settings, host string, po
 			if !verified {
 				e.markConnected(s)
 			}
+		}
+		if rotate := e.noteVerifyOutcome(e.ConnectedServer().Code, allVerified(results)); rotate != "" {
+			e.logf("core: server %s failed verification 3 rounds in a row; excluding it this session and trying other servers", rotate)
+			return "rotate: dead server " + rotate
 		}
 		// Status only (v17, Android parity): verification never
 		// restarts the core or avoids servers; the core recovers

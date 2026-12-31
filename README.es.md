@@ -1,4 +1,4 @@
-# Shir o Khorshid — Escritorio (Linux + Windows) — v27
+# Shir o Khorshid — Escritorio (Linux + Windows) — v28
 
 [English](README.md) · [فارسی](README.fa.md) · [Русский](README.ru.md) · [中文](README.zh.md)
 
@@ -24,7 +24,7 @@ rechazo de proxies en países censurados. El idioma de la interfaz es inglés
 por defecto; persa, ruso, chino y español se pueden elegir en
 Opciones → Más opciones → Idioma.
 
-## Novedades de v27
+## Novedades de v28
 
 - El paquete contiene solo los archivos de la versión actual.
 - Este README está en inglés, con versiones separadas en persa, ruso,

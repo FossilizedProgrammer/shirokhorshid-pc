@@ -58,7 +58,7 @@ var (
 	colMuted   = colText2
 	colDanger  = color.NRGBA{R: 0xe6, G: 0xc0, B: 0x7b, A: 0xff} // home_warn
 	colCard    = colS1
-	appVersion = "v27"
+	appVersion = "v28"
 )
 
 //go:embed assets/fonts/NotoSansArabic-Regular.ttf
@@ -1285,7 +1285,7 @@ func (u *UI) layoutHome(gtx layout.Context) layout.Dimensions {
 										// establishes to another server, ignoring
 										// pinned priority for this action.
 										layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-											if status != StateOn || !connectedServer {
+											if status == StateOff || !connectedServer {
 												return layout.Dimensions{}
 											}
 											return layout.Inset{Top: unit.Dp(8)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
