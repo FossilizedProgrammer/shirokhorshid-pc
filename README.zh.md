@@ -1,4 +1,4 @@
-# Shir o Khorshid — 桌面版 (Linux + Windows) — v30
+# Shir o Khorshid — 桌面版 (Linux + Windows) — v33
 
 [English](README.md) · [فارسی](README.fa.md) · [Русский](README.ru.md) · [Español](README.es.md)
 
@@ -19,11 +19,13 @@ Android 应用（非官方 Psiphon 客户端，GPL-3.0）的 Go + Gio 桌面版�
 界面语言默认为英语；波斯语、俄语、中文和西班牙语可在
 选项 → 更多选项 → 语言 中选择。
 
-## v30 新内容
+## v31 新内容
 
-- 软件包仅包含当前版本的文件。
-- 主 README 为英文，另有波斯语、俄语、中文和西班牙语版本。
-- 应用界面现已支持俄语、中文和西班牙语（在英语和波斯语之外）。
+- 修复上游代理：现在接受 `host:port`、`user:pass@host:port`、
+  `host:port:user:pass` 以及 `http://` / `socks5://` / `socks4a://`
+  URL（无前缀表示 HTTP，与参考 Android 应用一致）。含特殊字符的
+  凭据会自动百分号编码，无效值会在连接前报告而不再静默失效，
+  日志中只显示不含凭据的 `scheme://host:port`。
 
 ## 运行
 

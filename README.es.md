@@ -1,4 +1,4 @@
-# Shir o Khorshid — Escritorio (Linux + Windows) — v30
+# Shir o Khorshid — Escritorio (Linux + Windows) — v33
 
 [English](README.md) · [فارسی](README.fa.md) · [Русский](README.ru.md) · [中文](README.zh.md)
 
@@ -24,13 +24,15 @@ rechazo de proxies en países censurados. El idioma de la interfaz es inglés
 por defecto; persa, ruso, chino y español se pueden elegir en
 Opciones → Más opciones → Idioma.
 
-## Novedades de v30
+## Novedades de v31
 
-- El paquete contiene solo los archivos de la versión actual.
-- Este README está en inglés, con versiones separadas en persa, ruso,
-  chino y español.
-- La interfaz de la aplicación ahora también admite ruso, chino y español
-  (además de inglés y persa).
+- Proxy ascendente corregido: ahora acepta `host:port`,
+  `user:pass@host:port`, `host:port:user:pass` y URL
+  `http://` / `socks5://` / `socks4a://` (sin prefijo es HTTP, como
+  en la app Android de referencia). Las credenciales con caracteres
+  especiales se codifican automáticamente, un valor no válido se
+  avisa antes de conectar en vez de fallar en silencio, y el registro
+  muestra solo `scheme://host:port`, sin credenciales.
 
 ## Ejecutar
 

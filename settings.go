@@ -85,7 +85,15 @@ type Settings struct {
 	AvoidedHashes    string `json:"avoided_server_hashes"`
 	PreferenceSalt   string `json:"server_preference_salt"` // base64; generated if empty+pin/avoid
 	UpstreamProxyURL string `json:"upstream_proxy_url"`
-	NotifySound      bool   `json:"notify_sound"`
+	// UseUpstreamProxy is the Proxy-settings toggle ("Connect
+	// through an HTTP Proxy", like the reference Android app):
+	// when on and the free-text field is empty, the upstream is
+	// built from Host/Port/Username/Password. UpstreamChosen
+	// marks an explicit toggle so the <=v31 migration below
+	// (toggle was wired to Remember) runs only once.
+	UseUpstreamProxy bool `json:"use_upstream_proxy,omitempty"`
+	UpstreamChosen   bool `json:"use_upstream_proxy_chosen,omitempty"`
+	NotifySound      bool `json:"notify_sound"`
 	// Connectivity verification: connection only counts as successful
 	// when these sites really load through the tunnel (filtering can let
 	// a VPN connect while nothing works). Comma list of hosts.
@@ -214,6 +222,16 @@ func loadSettings() Settings {
 	if !s.LanguageChosen {
 		s.Language = "en" // default; fa only when explicitly chosen
 	}
+	if !s.UpstreamChosen && s.Remember && s.Mode != "external_socks" &&
+		(strings.TrimSpace(s.Username) != "" ||
+			(s.Host != "" && s.Host != "127.0.0.1" && s.Host != "localhost")) {
+		// <=v31: the "Connect through an HTTP Proxy" toggle was
+		// wired to Remember and Host/Port/User/Pass fed only the
+		// external-SOCKS mode, so filling them Android-style never
+		// set an upstream proxy (v31 log: no upstream line, core
+		// dialed directly). Migrate that intent to the real toggle.
+		s.UseUpstreamProxy = true
+	}
 	if !s.PinAvoidChosen {
 		s.ServerPinAvoid = true // Android: always on for the main tunnel
 	}
@@ -227,7 +245,7 @@ func saveSettings(s Settings) error {
 	if err := os.MkdirAll(configDir(), 0o700); err != nil {
 		return err
 	}
-	if !s.Remember {
+	if !s.Remember && !s.UseUpstreamProxy {
 		s.Password = ""
 		s.SharePassword = ""
 	}
@@ -252,6 +270,9 @@ func (s Settings) validate() []string {
 		if s.Port < 1 || s.Port > 65535 {
 			errs = append(errs, "port")
 		}
+	}
+	if _, _, err := effectiveUpstreamProxy(s); err != nil {
+		errs = append(errs, "upstream")
 	}
 	if s.MTU < 576 || s.MTU > 9000 {
 		errs = append(errs, "mtu")

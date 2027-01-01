@@ -58,7 +58,7 @@ var (
 	colMuted   = colText2
 	colDanger  = color.NRGBA{R: 0xe6, G: 0xc0, B: 0x7b, A: 0xff} // home_warn
 	colCard    = colS1
-	appVersion = "v30"
+	appVersion = "v33"
 )
 
 //go:embed assets/fonts/NotoSansArabic-Regular.ttf
@@ -296,12 +296,13 @@ type UI struct {
 	fields     []*fieldDef
 	checks     []*checkDef
 
-	connectBtn, allServersBtn, changeBtn, clearBtn, copyBtn, backBtn, pinBtn, tryOtherBtn widget.Clickable
-	navBtns                                                                               [4]widget.Clickable
-	rowBtns                                                                               map[string]*widget.Clickable
-	list, logList                                                                         layout.List
-	logSels                                                                               []*widget.Selectable
-	copyFlash                                                                             bool
+	connectBtn, allServersBtn, changeBtn, clearBtn, copyBtn, saveLogBtn, backBtn, pinBtn, tryOtherBtn widget.Clickable
+	saveLogMsg                                                                                        string
+	navBtns                                                                                           [4]widget.Clickable
+	rowBtns                                                                                           map[string]*widget.Clickable
+	list, logList                                                                                     layout.List
+	logSels                                                                                           []*widget.Selectable
+	copyFlash                                                                                         bool
 
 	// dialog state
 	dlgKind       string // "", "edit", "list", "region", "about"
@@ -406,6 +407,7 @@ func newUI() *UI {
 	}
 	u.checks = []*checkDef{
 		boolCheck("remember", func(s Settings) bool { return s.Remember }, func(s *Settings, v bool) { s.Remember = v }),
+		boolCheck("use_upstream", func(s Settings) bool { return s.UseUpstreamProxy }, func(s *Settings, v bool) { s.UseUpstreamProxy = v; s.UpstreamChosen = true }),
 		boolCheck("dns", func(s Settings) bool { return s.DNSHijack }, func(s *Settings, v bool) { s.DNSHijack = v }),
 		boolCheck("strict", func(s Settings) bool { return s.StrictRoute }, func(s *Settings, v bool) { s.StrictRoute = v }),
 		boolCheck("lan", func(s Settings) bool { return s.ExcludeLAN }, func(s *Settings, v bool) { s.ExcludeLAN = v }),
@@ -771,6 +773,18 @@ func (u *UI) layout(gtx layout.Context) layout.Dimensions {
 		u.mu.Unlock()
 		gtx.Execute(clipboard.WriteCmd{Type: "text/plain", Data: io.NopCloser(strings.NewReader(text))})
 		u.copyFlash = true
+	}
+	if u.saveLogBtn.Clicked(gtx) {
+		u.mu.Lock()
+		text := savedLogText(u.logs)
+		u.mu.Unlock()
+		if path, err := saveLogToDownloads(text); err != nil {
+			u.saveLogMsg = tr(u.lang, "log_save_failed")
+			u.addLog("save log failed: " + err.Error())
+		} else {
+			u.saveLogMsg = tr(u.lang, "log_saved") + " " + path
+			u.addLog("log saved to " + path)
+		}
 	}
 	if u.allServersBtn.Clicked(gtx) || u.changeBtn.Clicked(gtx) {
 		u.openRegionDialog()
@@ -1500,6 +1514,15 @@ func (u *UI) editRow(f *fieldDef, title string) layout.Widget {
 	if f.password && summary != "" {
 		summary = "••••••••"
 	}
+	if f.key == "upstream" && summary != "" {
+		// Never show upstream credentials in the settings list
+		// (screenshots/logs); scheme://host:port only.
+		if _, redacted, err := normalizeUpstreamProxy(summary); err == nil {
+			summary = redacted
+		} else {
+			summary = "••••••••"
+		}
+	}
 	return u.prefRow("edit_"+f.key, title, summary, func() {
 		u.dlgKind = "edit"
 		u.dlgTitle = title
@@ -1696,7 +1719,7 @@ func (u *UI) layoutOptions(gtx layout.Context) layout.Dimensions {
 		)
 	case "proxy":
 		rows = append(rows, header(L("proxy_settings")),
-			u.switchRow(u.check("remember"), L("proxy_toggle"), ""),
+			u.switchRow(u.check("use_upstream"), L("proxy_toggle"), ""),
 			u.editRow(u.field("host"), L("host_addr")),
 			u.editRow(u.field("port"), L("port")),
 			u.editRow(u.field("user"), L("proxy_user")),
@@ -1832,6 +1855,14 @@ func (u *UI) layoutLogs(gtx layout.Context) layout.Dimensions {
 							})
 						}),
 						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+							return u.saveLogBtn.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+								return layout.Inset{Top: unit.Dp(8), Bottom: unit.Dp(8), Left: unit.Dp(12), Right: unit.Dp(12)}.Layout(gtx,
+									func(gtx layout.Context) layout.Dimensions {
+										return u.label(gtx, 14, colGold, L("save_log"))
+									})
+							})
+						}),
+						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 							return u.clearBtn.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 								return layout.Inset{Top: unit.Dp(8), Bottom: unit.Dp(8), Left: unit.Dp(12), Right: unit.Dp(12)}.Layout(gtx,
 									func(gtx layout.Context) layout.Dimensions {
@@ -1840,6 +1871,15 @@ func (u *UI) layoutLogs(gtx layout.Context) layout.Dimensions {
 							})
 						}),
 					)
+				})
+		}),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			if u.saveLogMsg == "" {
+				return layout.Dimensions{}
+			}
+			return layout.Inset{Left: unit.Dp(12), Right: unit.Dp(12), Bottom: unit.Dp(4)}.Layout(gtx,
+				func(gtx layout.Context) layout.Dimensions {
+					return u.label(gtx, 13, colText2, u.saveLogMsg)
 				})
 		}),
 		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
@@ -1937,7 +1977,11 @@ func (u *UI) layoutDialog(gtx layout.Context) layout.Dimensions {
 						switch u.dlgKind {
 						case "edit":
 							children = append(children, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-								ed := material.Editor(u.th, &u.dlgEditor, "")
+								hint := ""
+								if u.dlgField != nil && u.dlgField.key == "upstream" {
+									hint = "1.2.3.4:8080"
+								}
+								ed := material.Editor(u.th, &u.dlgEditor, hint)
 								ed.Color = colFG
 								return layout.Background{}.Layout(gtx,
 									func(gtx layout.Context) layout.Dimensions {
@@ -1948,6 +1992,14 @@ func (u *UI) layoutDialog(gtx layout.Context) layout.Dimensions {
 										return layout.Inset{Top: unit.Dp(10), Bottom: unit.Dp(10), Left: unit.Dp(12), Right: unit.Dp(12)}.Layout(gtx, ed.Layout)
 									})
 							}))
+							if u.dlgField != nil && u.dlgField.key == "upstream" {
+								children = append(children,
+									layout.Rigid(layout.Spacer{Height: unit.Dp(8)}.Layout),
+									layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+										return u.label(gtx, 12, colText2, L("upstream_hint"))
+									}),
+								)
+							}
 						case "update":
 							children = append(children, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 								return u.label(gtx, 14, colText2, u.updateMsg)

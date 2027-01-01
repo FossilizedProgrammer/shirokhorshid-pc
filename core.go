@@ -191,7 +191,16 @@ func buildCoreConfigOpts(s Settings, dataRoot string, opts coreAttemptOpts, hist
 	// Android always puts AdditionalParameters (empty in the
 	// official APK v2026.12.28; verified in dex: no JSON value).
 	cfg["AdditionalParameters"] = s.AdditionalParameters
-	putStr("UpstreamProxyURL", s.UpstreamProxyURL)
+	// Upstream proxy: normalize the free-text field (bare
+	// host:port / user:pass@host:port -> http://..., credentials
+	// percent-encoded; see upstream.go). Invalid values fail
+	// here with a clear message instead of silently reaching
+	// the core, where every dial would reject them.
+	if upstream, _, err := effectiveUpstreamProxy(s); err != nil {
+		return nil, err
+	} else if upstream != "" {
+		cfg["UpstreamProxyURL"] = upstream
+	}
 	cfg["DataRootDirectory"] = dataRoot
 	cfg["EmitDiagnosticNotices"] = true
 	cfg["EmitDiagnosticNetworkParameters"] = true

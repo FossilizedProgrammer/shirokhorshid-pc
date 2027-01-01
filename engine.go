@@ -427,6 +427,11 @@ func (e *Engine) run(ctx context.Context, s Settings) {
 		e.fail(&userError{key: "missing_core", detail: strings.Join(missing, "; ")})
 		return
 	}
+	// v33/v12: probe the upstream itself (parallel, log-only) and
+	// repeat its status every minute so a truncated log still shows
+	// whether an upstream was set and whether it answered.
+	e.startUpstreamPreflight(ctx, s)
+	go e.repeatUpstreamStatus(ctx)
 	// Supervised core loop (Android keeps its tunnel service alive and
 	// reconnects; the desktop core is a child process that can crash —
 	// v10 log fatal sync unlock under heavy filtering — or establish a
@@ -739,6 +744,11 @@ func (e *Engine) startCoreAttempt(ctx context.Context, s Settings, conduitFallba
 	cfgJSON, err := marshalCoreConfigOpts(s, dataRoot, coreAttemptOpts{conduitFallback: conduitFallback, disableTactics: false, sessionExclude: e.sessionExcluded()})
 	if err != nil {
 		return 0, err, false
+	}
+	if _, redacted, err := effectiveUpstreamProxy(s); err == nil && redacted != "" {
+		e.logf("upstream proxy: %s", redacted)
+	} else if err == nil {
+		e.logf("upstream proxy: none (direct connection)")
 	}
 	cfgPath := filepath.Join(dir, "psiphon-core.json")
 	if err := os.WriteFile(cfgPath, cfgJSON, 0o600); err != nil {

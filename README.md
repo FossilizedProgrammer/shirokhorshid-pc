@@ -1,4 +1,4 @@
-# Shir o Khorshid — Desktop (Linux + Windows) — v30
+# Shir o Khorshid — Desktop (Linux + Windows) — v33
 
 [فارسی](README.fa.md) · [Русский](README.ru.md) · [中文](README.zh.md) · [Español](README.es.md)
 
@@ -22,13 +22,43 @@ censored countries. The interface language is English by default; Persian,
 Russian, Chinese and Spanish can be selected in
 Options → More Options → Language.
 
-## What's new in v30
+## What's new in v33
 
-- The package contains only the current version's files.
-- This README is in English, with separate Persian, Russian, Chinese and
-  Spanish versions.
-- The app interface now also supports Russian, Chinese and Spanish
-  (in addition to English and Persian).
+- **Upstream proxy preflight:** at connect the app now tests the
+  upstream proxy itself (TCP + a real HTTP CONNECT / SOCKS5 / SOCKS4a
+  handshake to a neutral host) and logs the result in plain words —
+  OK, authentication rejected (407), or unreachable/filtered — with
+  credentials never logged. If the upstream itself is unreachable a
+  banner says so while the app keeps trying like Android. The
+  upstream status line repeats every minute while connecting and
+  heads every saved log, so a truncated log can no longer lose it.
+  (In the v32 heavy-filtering log the upstream line had rotated out
+  of the 800-line window, and the core's QUIC attempts suggested the
+  upstream was not in effect at all: the core dials QUIC only when
+  no upstream proxy is configured, since upstream dialing is TCP.)
+
+## What's new in v32
+
+- Upstream proxy toggle fixed: "Connect through an HTTP Proxy" in
+  Proxy settings now actually uses the Host/Port/Username/Password
+  fields (like the reference Android app). In v31 that toggle was
+  wired to the wrong setting and the fields never reached the core,
+  so the connection was direct. Existing filled fields migrate
+  automatically. The free-text upstream field still works and wins
+  when set. The log now states the upstream proxy (credentials
+  hidden) or "none (direct connection)".
+- **Save log** button in the Log tab: saves the log as a timestamped
+  file in your Downloads folder, like the Android version.
+
+
+- Upstream proxy fixed: the field now accepts `host:port`,
+  `user:pass@host:port`, `host:port:user:pass`, and
+  `http://` / `socks5://` / `socks4a://` URLs (no prefix means HTTP,
+  like the reference Android app). Credentials with special
+  characters are percent-encoded automatically, invalid values are
+  reported before connecting instead of silently doing nothing, and
+  the log shows the upstream proxy as `scheme://host:port` without
+  credentials.
 
 ## Run
 
